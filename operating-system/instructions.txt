@@ -1,0 +1,67 @@
+1. setup dsi or dpi port
+
+sudo nano /boot/firmware/config.txt
+
+add this to the bottom
+
+dtoverlay=vc4-kms-v3d
+dtoverlay=vc4-kms-dsi-waveshare-panel,6_25_inch
+
+
+reboot
+
+### install kde plasma
+
+sudo apt install lxterminal
+
+sudo apt update && sudo apt full-upgrade -y
+
+mkdir -p ~/.config
+cat <<EOF > ~/.config/kwalletrc
+[Wallet]
+Enabled=false
+First Use=false
+EOF
+
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" plasma-mobile plasma-mobile-tweaks sddm
+
+
+sudo apt install plasma-dialer spacebar
+sudo apt install modemmanager phonelog phonenumber-copy
+sudo usermod -aG dialout $USER
+
+sudo apt install firefox
+
+sudo systemctl set-default graphical.target
+
+
+###
+
+sudo rm /etc/ssh/ssh_host_*
+
+sudo truncate -s 0 /etc/machine-id
+sudo rm /var/lib/dbus/machine-id
+sudo ln -s /etc/machine-id /var/lib/dbus/machine-id
+
+
+history -c && sudo apt clean
+sudo shutdown now
+
+
+sudo dd if=/dev/sdb of=pi_backup.img bs=4M status=progress
+
+
+wget https://raw.githubusercontent.com/Drewsif/PiShrink/master/pishrink.sh
+chmod +x pishrink.sh
+sudo mv pishrink.sh /usr/local/bin
+
+
+sudo pishrink.sh -z pi_backup.img
+
+
+### waveshare modem drivers
+sudo apt update
+sudo apt install raspberrypi-kernel-headers
+wget https://files.waveshare.com/wiki/PCIe-TO-5G-HAT%2B/install.sh
+chmod +x install.sh
+sudo ./install.sh
