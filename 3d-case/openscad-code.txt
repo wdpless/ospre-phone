@@ -1,0 +1,146 @@
+// ===========================================
+// 1. MODULE DEFINITION
+// ===========================================
+
+module raspberry_pi_phone_frame(is_back_cover = false) {
+    // Primary Dimensions
+    outer_length = 166;
+    outer_width = 81;
+    height = 45; 
+    wall_thickness = 3;
+
+    // Screw Boss Configuration
+    boss_radius = 4.2;            
+    hole_ext_radius = 1.25;    // 2.5mm Diameter
+    
+    // External Bosses: 3mm Height
+    boss_height = 3;
+    boss_z_start = height - boss_height; 
+
+    // Internal cavity
+    inner_length = 160;
+    inner_width = 75;
+    inner_half_width = inner_width / 2;
+
+    // External Boss Coordinates
+    cx = (outer_width / 2) + (boss_radius - 1.5); 
+    cy_bottom = -77.8;   
+    cy_top_moved = 77.8 - 30; 
+    
+    corners = [ 
+        [cx, cy_top_moved], [-cx, cy_top_moved], 
+        [cx, cy_bottom], [-cx, cy_bottom]        
+    ];
+
+    union() {
+        // 1. MAIN RECTANGULAR BODY
+        difference() {
+            linear_extrude(height)
+                rounded_square_2d(outer_width, outer_length, 3);
+
+            // Void
+            void_z_start = is_back_cover ? wall_thickness : -1;
+            translate([0, 0, void_z_start])
+                linear_extrude(height + 10)
+                    rounded_square_2d(inner_width, inner_length, 3);
+
+            // Cutouts
+            translate([0, -(outer_length / 2), height / 2]) cube([12, 7, 7], center = true);
+            for(x = [8, -8]) translate([x, -(outer_length / 2), height / 2]) rotate([90, 0, 0]) cylinder(r = 1.35, h = 10, center = true, $fn=32);
+            translate([0, (outer_length / 2), (height / 2) + 5]) cube([71.3, 7, 39], center = true);
+            
+            // --- UPDATED TEXT VERSION STRING ---
+            if (!is_back_cover) {
+                translate([-(outer_width / 2) + 0.5, 0, 13])
+                    rotate([0, 0, 90]) rotate([90, 0, 0]) 
+                    linear_extrude(height = 2, center = true)
+                    mirror([1, 0, 0]) 
+                    text("OSPRE 20260103v01", size = 6.76, font = "Arial:style=Bold", halign = "center", valign = "center", $fn=64);
+            }
+        }
+
+        // 2. EXTERNAL BOSSES (3mm)
+        difference() {
+            union() {
+                for (p = corners) {
+                    translate([p[0], p[1], boss_z_start]) 
+                        cylinder(r = boss_radius, h = boss_height, $fn=64);
+                }
+            }
+            for (p = corners) {
+                translate([p[0], p[1], boss_z_start - 1]) {
+                    cylinder(r = hole_ext_radius, h = boss_height + 2, $fn=64);
+                }
+            }
+        }
+
+        // 3. INTERNAL BRACES & UNDERSIDE GUSSETS
+        if (!is_back_cover) {
+            arm_z = 15.25;
+            arm_thickness = 2.5;
+
+            // Perimeter Braces
+            translate([0, 78.125, 4.25]) cube([80, 3.75, 2.5], center = true);
+            translate([0, -78.125, 4.25]) cube([80, 3.75, 2.5], center = true);
+            translate([35.625, 0, 4.25]) cube([3.75, 154, 2.5], center = true);
+            translate([-35.625, 0, 4.25]) cube([3.75, 154, 2.5], center = true);
+
+            difference() {
+                union() {
+                    mounting_arm_pair_solid(41, arm_z, inner_half_width);
+                    mounting_arm_pair_solid(16, arm_z, inner_half_width);
+                    mounting_arm_pair_solid(-18, arm_z, inner_half_width);
+                    
+                    mounting_arm_gussets(41, arm_z - (arm_thickness/2), inner_half_width);
+                    mounting_arm_gussets(16, arm_z - (arm_thickness/2), inner_half_width);
+                    mounting_arm_gussets(-18, arm_z - (arm_thickness/2), inner_half_width);
+                }
+                mounting_arm_holes(41, arm_z);
+                mounting_arm_holes(16, arm_z);
+                mounting_arm_holes(-18, arm_z);
+            }
+        }
+    }
+}
+
+// --- Helper Modules ---
+
+module mounting_arm_holes(y_pos, z) {
+    for (x = [24.0, -24.0]) translate([x, y_pos, z]) cylinder(r = 1.25, h = 10, center = true, $fn=32);
+}
+
+module mounting_arm_gussets(y_pos, z_base, inner_half_w) {
+    g_thick = 2;    
+    g_height = 8;   
+    g_length = 6;  
+    g_overlap = 0.1; 
+    
+    for (x_sign = [1, -1]) {
+        translate([x_sign * inner_half_w, y_pos, z_base + g_overlap])
+        rotate([90, 0, (x_sign == 1) ? 180 : 0]) 
+        linear_extrude(height = g_thick, center = true)
+        polygon(points=[
+            [0, 0],           
+            [g_length, 0],    
+            [0, -g_height]     
+        ]);
+    }
+}
+
+module rounded_square_2d(w, l, r) {
+    minkowski() {
+        square([w - 2*r, l - 2*r], center = true);
+        circle(r = r, $fn=64);
+    }
+}
+
+module mounting_arm_pair_solid(y_pos, z, inner_half_w) {
+    arm_x_center = inner_half_w - 8;
+    for (x = [arm_x_center, -arm_x_center]) translate([x, y_pos, z]) cube([16, 8, 2.5], center = true);
+}
+
+// --- Output ---
+raspberry_pi_phone_frame(is_back_cover = false);
+
+translate([110, 0, 0])
+    raspberry_pi_phone_frame(is_back_cover = true);
